@@ -1,0 +1,17 @@
+[
+  {
+    "name": "Example Kush",
+    "thcLevel": 20,
+    "cbdLevel": 1,
+    "indicaPercentage": 60,
+    "sativaPercentage": 40,
+    "testingStatus": "None"
+  },
+  {
+    "name": "Example Haze (missing testingStatus)",
+    "thcLevel": 18,
+    "cbdLevel": 0.5,
+    "indicaPercentage": 30,
+    "sativaPercentage": 70
+  }
+]
