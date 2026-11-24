@@ -1,6 +1,10 @@
 output/
 input/
 .DS_Store
+.venv/
 venv/
-.t3.env
+__pycache__/
 *.log
+
+# Credentials. t3api-utils 2 keeps secrets in the OS keyring; this guards old 1.x files.
+.t3.env
