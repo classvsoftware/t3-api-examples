@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["t3api-utils>=2.0.1"]
+# dependencies = ["t3api-utils>=2.1.0"]
 # ///
 """Add a note to each package listed in a CSV file.
 
@@ -47,16 +47,16 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def build_rows(notes: list[dict[str, Any]], package_ids: dict[str, int]) -> list[dict[str, Any]]:
+def build_rows(notes: list[t3.Row], package_ids: dict[str, int]) -> list[dict[str, Any]]:
     """Turn CSV rows into request bodies. Stops if any label is unknown or a note is blank."""
     rows: list[dict[str, Any]] = []
     problems: list[str] = []
-    for line, entry in enumerate(notes, start=2):  # line 1 is the header
+    for entry in notes:
         label, note = entry["label"].strip(), entry["note"].strip()
         if label not in package_ids:
-            problems.append(f"line {line}: no package {label} that can take a note")
+            problems.append(f"line {entry.line}: no package {label} that can take a note")
         elif not note:
-            problems.append(f"line {line}: note is blank")
+            problems.append(f"line {entry.line}: note is blank")
         else:
             rows.append({"id": package_ids[label], "note": note})
     if problems:

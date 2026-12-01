@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["t3api-utils>=2.0.1"]
+# dependencies = ["t3api-utils>=2.1.0"]
 # ///
 """Create strains listed in a CSV file.
 
@@ -45,19 +45,19 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def build_rows(strains: list[dict[str, Any]], existing: set[str]) -> list[dict[str, Any]]:
+def build_rows(strains: list[t3.Row], existing: set[str]) -> list[dict[str, Any]]:
     """Turn CSV rows into request bodies, skipping existing strains. Stops on bad values."""
     rows: list[dict[str, Any]] = []
     problems: list[str] = []
     seen: set[str] = set()
-    for line, strain in enumerate(strains, start=2):  # line 1 is the header
+    for strain in strains:
         name = strain["name"].strip()
         status = (strain.get("testingStatus") or "").strip() or "None"
         issues = []
         if not name:
             issues.append("name is blank")
         elif name in existing:
-            print(f"Skipping line {line}: {name!r} already exists.")
+            print(f"Skipping line {strain.line}: {name!r} already exists.")
             continue
         elif name in seen:
             issues.append(f"{name!r} appears twice")
@@ -71,7 +71,7 @@ def build_rows(strains: list[dict[str, Any]], existing: set[str]) -> list[dict[s
         if status not in TESTING_STATUSES:
             issues.append(f"testingStatus must be one of {', '.join(sorted(TESTING_STATUSES))}")
         if issues:
-            problems.append(f"line {line}: {'; '.join(issues)}")
+            problems.append(f"line {strain.line}: {'; '.join(issues)}")
         else:
             rows.append(body)
     if problems:

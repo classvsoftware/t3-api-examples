@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["t3api-utils>=2.0.1"]
+# dependencies = ["t3api-utils>=2.1.0"]
 # ///
 """Adjust package quantities up or down, listed in a CSV file.
 
@@ -62,7 +62,7 @@ def parse(convert: Callable[[str], Any], text: str) -> Any:
 
 
 def build_rows(
-    adjustments: list[dict[str, Any]],
+    adjustments: list[t3.Row],
     packages: dict[str, dict[str, Any]],
     reasons: dict[str, int],
     unit_names: dict[int, str],
@@ -71,7 +71,7 @@ def build_rows(
     rows: list[dict[str, Any]] = []
     problems: list[str] = []
     seen: set[str] = set()
-    for line, adj in enumerate(adjustments, start=2):  # line 1 is the header
+    for adj in adjustments:
         label, reason, note = adj["label"].strip(), adj["reason"].strip(), adj["note"].strip()
         when = (adj.get("date") or "").strip() or date.today().isoformat()
         package, change = packages.get(label), parse(float, adj["quantity"])
@@ -90,7 +90,7 @@ def build_rows(
         if package and change and package["quantity"] + change < 0:
             issues.append(f"would leave {package['quantity'] + change:g}, below zero")
         if issues or package is None or change is None:
-            problems.append(f"line {line}: {'; '.join(issues)}")
+            problems.append(f"line {adj.line}: {'; '.join(issues)}")
             continue
         unit = unit_names.get(package["unitOfMeasureId"], package["unitOfMeasureAbbreviation"])
         rows.append(

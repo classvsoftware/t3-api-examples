@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["t3api-utils>=2.0.1"]
+# dependencies = ["t3api-utils>=2.1.0"]
 # ///
 """Export a collection too big to hold in memory, writing each row as it arrives.
 
@@ -28,7 +28,6 @@ from datetime import datetime
 from pathlib import Path
 
 import t3api_utils as t3
-from t3api_utils.local import flatten
 
 ENDPOINT = "METRC_INACTIVE_PACKAGES"
 COLUMNS = [
@@ -69,7 +68,7 @@ def main() -> None:
             writer = csv.DictWriter(handle, fieldnames=COLUMNS, extrasaction="ignore")
             writer.writeheader()
             for row in client.iter_rows(ENDPOINT, license=license):
-                writer.writerow(flatten(row))
+                writer.writerow(t3.flatten(row))
                 count += 1
                 if count % 1000 == 0:
                     print(f"  {count:,} rows written...")

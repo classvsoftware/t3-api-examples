@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["t3api-utils>=2.0.1"]
+# dependencies = ["t3api-utils>=2.1.0"]
 # ///
 """Finish empty packages, listed in a CSV file.
 
@@ -56,27 +56,25 @@ def is_date(text: str) -> bool:
         return False
 
 
-def build_rows(
-    lines: list[dict[str, Any]], packages: dict[str, dict[str, Any]]
-) -> list[dict[str, Any]]:
+def build_rows(entries: list[t3.Row], packages: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
     """Turn CSV rows into request bodies. Stops if any package is missing or not empty."""
     today = date.today().isoformat()
     rows: list[dict[str, Any]] = []
     problems: list[str] = []
     seen: set[str] = set()
-    for line, entry in enumerate(lines, start=2):  # line 1 is the header
+    for entry in entries:
         label = entry["label"].strip()
         when = (entry.get("date") or "").strip() or today
         package = packages.get(label)
         if package is None:
-            problems.append(f"line {line}: no active package {label}")
+            problems.append(f"line {entry.line}: no active package {label}")
         elif label in seen:
-            problems.append(f"line {line}: {label} is listed twice")
+            problems.append(f"line {entry.line}: {label} is listed twice")
         elif package["quantity"]:
             left = f"{package['quantity']:g} {package['unitOfMeasureAbbreviation']}"
-            problems.append(f"line {line}: {label} still has {left}")
+            problems.append(f"line {entry.line}: {label} still has {left}")
         elif not is_date(when):
-            problems.append(f"line {line}: date {when!r} isn't YYYY-MM-DD")
+            problems.append(f"line {entry.line}: date {when!r} isn't YYYY-MM-DD")
         else:
             rows.append({"id": package["id"], "actualDate": when})
         seen.add(label)
@@ -88,8 +86,8 @@ def build_rows(
 def main() -> None:
     args = parse_args()
     path = args.input or t3.pick_file(title="CSV of packages to finish")
-    lines = t3.read_rows(path)
-    if not lines or "label" not in lines[0]:
+    entries = t3.read_rows(path)
+    if not entries or "label" not in entries[0]:
         sys.exit(f"{path} needs a label column.")
 
     with t3.connect(args.profile, sandbox=args.sandbox) as client:
@@ -99,7 +97,7 @@ def main() -> None:
             license=license,
             mask=["id", "label", "quantity", "unitOfMeasureAbbreviation"],
         )
-        rows = build_rows(lines, {p["label"]: p for p in packages})
+        rows = build_rows(entries, {p["label"]: p for p in packages})
 
         stamp = datetime.now().strftime("%Y-%m-%dT%H-%M-%S")
         result = client.bulk(

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["t3api-utils>=2.0.1"]
+# dependencies = ["t3api-utils>=2.1.0"]
 # ///
 """Finish the harvests listed in a CSV file.
 
@@ -47,19 +47,19 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def build_rows(entries: list[dict[str, Any]], harvest_ids: dict[str, int]) -> list[dict[str, Any]]:
+def build_rows(entries: list[t3.Row], harvest_ids: dict[str, int]) -> list[dict[str, Any]]:
     """Turn CSV rows into request bodies. Stops on an unknown harvest or a bad date."""
     rows, problems = [], []
-    for line, entry in enumerate(entries, start=2):  # line 1 is the header
+    for entry in entries:
         name = entry["name"].strip()
         when = (entry.get("actualDate") or "").strip() or date.today().isoformat()
         try:
             date.fromisoformat(when)
         except ValueError:
-            problems.append(f"line {line}: actualDate {when!r} isn't YYYY-MM-DD")
+            problems.append(f"line {entry.line}: actualDate {when!r} isn't YYYY-MM-DD")
             continue
         if name not in harvest_ids:
-            problems.append(f"line {line}: no active harvest named {name!r}")
+            problems.append(f"line {entry.line}: no active harvest named {name!r}")
             continue
         rows.append({"id": harvest_ids[name], "actualDate": when})
     if problems:

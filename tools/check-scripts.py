@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["t3api-utils[tui]>=2.0.1", "ruff"]
+# dependencies = ["t3api-utils[tui]>=2.1.0", "ruff"]
 # ///
 """Check every example script against STYLE_GUIDE.md.
 
@@ -9,7 +9,7 @@ Read-only and offline: it needs no credentials and makes no T3 requests. Endpoin
 names are checked against the spec bundled with t3api-utils.
 
 For each script it checks:
-  - the PEP 723 header: requires-python ">=3.12" and t3api-utils>=2.0.1
+  - the PEP 723 header: requires-python ">=3.12" and t3api-utils>=2.1.0
   - the docstring: says "Read-only" or "Changes Metrc data", and has a "Usage:" section
   - `--help` runs and prints the docstring
   - every endpoint ID or path passed to the client exists in the spec
@@ -68,8 +68,8 @@ def header_problems(text: str) -> list[str]:
     if meta.get("requires-python") != ">=3.12":
         problems.append('requires-python should be ">=3.12"')
     deps = meta.get("dependencies", [])
-    if not any(re.fullmatch(r"t3api-utils(\[tui\])?>=2\.0\.1", d.replace(" ", "")) for d in deps):
-        problems.append(f"dependencies should include t3api-utils>=2.0.1 (found {deps})")
+    if not any(re.fullmatch(r"t3api-utils(\[tui\])?>=2\.1\.0", d.replace(" ", "")) for d in deps):
+        problems.append(f"dependencies should include t3api-utils>=2.1.0 (found {deps})")
     if "t3.inspect(" in text and not any("[tui]" in d for d in deps):
         problems.append("calls t3.inspect() but doesn't depend on t3api-utils[tui]")
     for banned in ("requests", "httpx"):

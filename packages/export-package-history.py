@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["t3api-utils>=2.0.1"]
+# dependencies = ["t3api-utils>=2.1.0"]
 # ///
 """Export the Metrc history of packages to CSV, one row per history event.
 
@@ -70,7 +70,7 @@ def main() -> None:
     if not events:
         print(f"No package history found for {license}.")
         return
-    path = t3.to_csv(events, args.output)
+    path = t3.to_csv(events, args.output, name="package-history")
     print(f"Saved {len(events):,} history events for {len(packages):,} packages to {path}")
 
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["t3api-utils[tui]>=2.0.1"]
+# dependencies = ["t3api-utils[tui]>=2.1.0"]
 # ///
 """Load a collection and browse it row by row in the terminal inspector.
 

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["t3api-utils>=2.0.1"]
+# dependencies = ["t3api-utils>=2.1.0"]
 # ///
-"""Make five common mistakes on purpose, and show the error each one raises.
+"""Make six common mistakes on purpose, and show the error each one raises.
 
 Read-only: nothing is sent to Metrc. One step sends a deliberately broken dry
 run, which T3 rejects before Metrc ever sees it.
@@ -15,6 +15,8 @@ Every error the library raises is a t3.T3Error:
     ├── NotInteractive    a prompt with no terminal to ask in
     ├── SpecError         caught before sending: a missing parameter, a wrong kind
     │   └── UnknownEndpoint
+    ├── UnknownLicense    a license this login doesn't have, caught before sending
+    ├── NetworkError      no response after retries; .maybe_sent says if it went out
     └── APIError          the server said no: .status_code .detail .errors .hint
         ├── AuthError        401, 403
         ├── NotFound         404
@@ -59,6 +61,9 @@ def attempt(title: str, call: Callable[[], Any]) -> None:
     except t3.SpecError as exc:
         # Also raised before sending, so fixing it never risks a duplicate write.
         print(f"  {type(exc).__name__}: {exc}")
+    except t3.UnknownLicense as exc:
+        # Checked against the login's licenses before sending; .known lists them.
+        print(f"  UnknownLicense: {exc}")
     except t3.NotFound as exc:
         print(f"  NotFound ({exc.status_code}): {exc.detail or exc}")
     except t3.ValidationError as exc:
@@ -96,10 +101,15 @@ def main() -> None:
             "5. A write body that's missing required fields (a dry run)",
             lambda: client.post("/v2/packages/change-locations", license=license, json=[{}]),
         )
+        attempt(
+            "6. A license number with a typo (one digit too many)",
+            lambda: client.collect("METRC_ACTIVE_PACKAGES", license=license + "0", mask=["id"]),
+        )
 
     print("\nOther errors you may meet: AuthError (a revoked key: run `t3api login`),")
     print("RateLimited (lower connect(rate_limit=...)), ServerError (try again later;")
-    print("writes are never retried automatically, in case the first one reached Metrc).")
+    print("writes are never retried automatically, in case the first one reached Metrc),")
+    print("NetworkError (no response; after a write, check Metrc before running it again).")
 
 
 if __name__ == "__main__":

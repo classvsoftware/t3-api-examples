@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["t3api-utils>=2.0.1"]
+# dependencies = ["t3api-utils>=2.1.0"]
 # ///
 """Void outgoing transfers listed by manifest number in a CSV file.
 
@@ -48,27 +48,30 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def read_manifests(path: Path) -> list[str]:
+def read_manifests(path: Path) -> list[t3.Row]:
     """Read the CSV and stop if it has no manifestNumber column."""
     rows = t3.read_rows(path)
     if not rows or "manifestNumber" not in rows[0]:
         sys.exit(f"{path} needs a manifestNumber column.")
-    return [row["manifestNumber"].strip() for row in rows]
+    return rows
 
 
-def build_rows(manifests: list[str], transfer_ids: dict[str, int]) -> list[dict[str, Any]]:
+def build_rows(manifests: list[t3.Row], transfer_ids: dict[str, int]) -> list[dict[str, Any]]:
     """One body per manifest. Stops if any manifest isn't an active outgoing transfer."""
-    problems, seen = [], set()
-    for line, number in enumerate(manifests, start=2):  # line 1 is the header
+    rows, problems, seen = [], [], set()
+    for entry in manifests:
+        number = (entry["manifestNumber"] or "").strip()
         key = number.lstrip("0")
         if key not in transfer_ids:
-            problems.append(f"line {line}: no active outgoing transfer {number}")
+            problems.append(f"line {entry.line}: no active outgoing transfer {number!r}")
         elif key in seen:
-            problems.append(f"line {line}: {number} is listed twice")
+            problems.append(f"line {entry.line}: {number} is listed twice")
+        else:
+            rows.append({"id": transfer_ids[key]})
         seen.add(key)
     if problems:
         sys.exit("Fix these rows and run again:\n  " + "\n  ".join(problems))
-    return [{"id": transfer_ids[number.lstrip("0")]} for number in manifests]
+    return rows
 
 
 def main() -> None:

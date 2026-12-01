@@ -88,7 +88,7 @@ Run every write script in the sandbox before you use it on a real license.
 |---|---|---|
 | [`basics/dry-run-and-submit.py`](basics/dry-run-and-submit.py) | One write the safe way: dry run, confirm, submit. It creates one strain | Metrc |
 | [`basics/bulk-writes.py`](basics/bulk-writes.py) | Validate a file of request bodies against any write route with `bulk()` | Metrc |
-| [`basics/handle-errors.py`](basics/handle-errors.py) | Make five common mistakes on purpose and show the error each raises | — |
+| [`basics/handle-errors.py`](basics/handle-errors.py) | Make six common mistakes on purpose and show the error each raises | — |
 | [`basics/use-the-sandbox.py`](basics/use-the-sandbox.py) | Connect to the Metrc sandbox, look around, and optionally move sandbox plants | Sandbox only |
 | [`basics/scheduled-job.py`](basics/scheduled-job.py) | Run unattended: a template for cron jobs and GitHub Actions | — |
 | [`basics/raw-http-escape-hatch.py`](basics/raw-http-escape-hatch.py) | Call the API through `client.http`, for routes the spec doesn't list | — |

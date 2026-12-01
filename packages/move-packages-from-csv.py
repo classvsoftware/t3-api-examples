@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["t3api-utils>=2.0.1"]
+# dependencies = ["t3api-utils>=2.1.0"]
 # ///
 """Move packages to new locations, listed in a CSV file.
 
@@ -45,7 +45,7 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def read_moves(path: Path) -> list[dict[str, Any]]:
+def read_moves(path: Path) -> list[t3.Row]:
     """Read the CSV and stop if it's missing a column."""
     moves = t3.read_rows(path)
     missing = COLUMNS - set(moves[0]) if moves else COLUMNS
@@ -55,7 +55,7 @@ def read_moves(path: Path) -> list[dict[str, Any]]:
 
 
 def build_rows(
-    moves: list[dict[str, Any]],
+    moves: list[t3.Row],
     package_ids: dict[str, int],
     location_ids: dict[str, int],
 ) -> list[dict[str, Any]]:
@@ -63,7 +63,7 @@ def build_rows(
     today = date.today().isoformat()
     rows: list[dict[str, Any]] = []
     problems: list[str] = []
-    for line, move in enumerate(moves, start=2):  # line 1 is the header
+    for move in moves:
         label, location = move["label"].strip(), move["location"].strip()
         missing = []
         if label not in package_ids:
@@ -71,7 +71,7 @@ def build_rows(
         if location not in location_ids:
             missing.append(f"no location named {location!r}")
         if missing:
-            problems.append(f"line {line}: {'; '.join(missing)}")
+            problems.append(f"line {move.line}: {'; '.join(missing)}")
             continue
         rows.append(
             {"id": package_ids[label], "locationId": location_ids[location], "actualDate": today}

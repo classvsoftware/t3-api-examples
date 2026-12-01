@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["t3api-utils>=2.0.1"]
+# dependencies = ["t3api-utils>=2.1.0"]
 # ///
 """Change the growth phase of plants listed in a CSV file, such as vegetative to flowering.
 
@@ -28,7 +28,6 @@ import argparse
 import sys
 from datetime import date, datetime
 from pathlib import Path
-from typing import Any
 
 import t3api_utils as t3
 
@@ -48,13 +47,16 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def read_changes(path: Path) -> list[dict[str, Any]]:
+def read_changes(path: Path) -> list[t3.Row]:
     """Read the CSV and stop if it's missing a column."""
     changes = t3.read_rows(path)
     missing = COLUMNS - set(changes[0]) if changes else COLUMNS
     if missing:
         sys.exit(f"{path} needs column(s): {', '.join(sorted(missing))}")
-    return [{k: (v or "").strip() for k, v in row.items()} for row in changes]
+    # Strip spaces from every value, keeping each row's line number.
+    return [
+        t3.Row({k: (v or "").strip() for k, v in row.items()}, line=row.line) for row in changes
+    ]
 
 
 def main() -> None:
@@ -80,22 +82,24 @@ def main() -> None:
             inputs[phase] = client.get(f"{ENDPOINT}/inputs/{phase.lower()}", license=license)
 
         rows, problems = [], []
-        for line, change in enumerate(changes, start=2):  # line 1 is the header
+        for change in changes:
             plant = plants_by_label.get(change["label"])
             if plant is None:
-                problems.append(f"line {line}: no plant {change['label']} can change growth phase")
+                problems.append(
+                    f"line {change.line}: no plant {change['label']} can change growth phase"
+                )
                 continue
             options = inputs[plant["growthPhaseName"]]
             phases = {p["display"] for p in options["growthPhases"]} - {plant["growthPhaseName"]}
             locations = {loc["name"]: loc["id"] for loc in options["locations"] or []}
             if change["growthPhase"] not in phases:
                 problems.append(
-                    f"line {line}: growthPhase must be one of {', '.join(sorted(phases))}"
+                    f"line {change.line}: growthPhase must be one of {', '.join(sorted(phases))}"
                 )
             if change["location"] and change["location"] not in locations:
-                problems.append(f"line {line}: no location named {change['location']!r}")
+                problems.append(f"line {change.line}: no location named {change['location']!r}")
             if change["newTag"] and change["newTag"] not in tag_ids:
-                problems.append(f"line {line}: tag {change['newTag']} isn't available")
+                problems.append(f"line {change.line}: tag {change['newTag']} isn't available")
             rows.append(
                 {
                     "id": plant["id"],

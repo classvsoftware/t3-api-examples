@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["t3api-utils>=2.0.1"]
+# dependencies = ["t3api-utils>=2.1.0"]
 # ///
 """Load active packages for several licenses at once, and count them per license.
 
@@ -17,11 +17,8 @@ Usage:
 """
 
 import argparse
-import os
 import sys
 from collections import Counter
-from datetime import datetime
-from pathlib import Path
 
 import t3api_utils as t3
 
@@ -42,13 +39,6 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def output_path(output: str, name: str) -> Path:
-    """`output` itself, or `name` inside it when it's a folder."""
-    if output.endswith(("/", os.sep)) or Path(output).is_dir():
-        return Path(output) / name
-    return Path(output)
-
-
 def main() -> None:
     args = parse_args()
     with t3.connect(args.profile, sandbox=args.sandbox) as client:
@@ -63,9 +53,8 @@ def main() -> None:
     if not packages:
         return
 
-    # One file for all licenses; to_csv() would name it after the first row's license.
-    stamp = datetime.now().strftime("%Y-%m-%dT%H-%M-%S")
-    path = t3.to_csv(packages, output_path(args.output, f"active-packages__all__{stamp}.csv"))
+    # One file for every license. Its name says "multiple" where a license would go.
+    path = t3.to_csv(packages, args.output, name="active-packages")
     print(f"Saved to {path}")
 
 

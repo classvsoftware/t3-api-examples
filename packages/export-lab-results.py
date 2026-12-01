@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["t3api-utils>=2.0.1"]
+# dependencies = ["t3api-utils>=2.1.0"]
 # ///
 """Export the lab results of every active package to CSV, one row per test result.
 
@@ -63,7 +63,7 @@ def main() -> None:
     if not results:
         print(f"None of the {len(packages):,} active packages for {license} has lab results.")
         return
-    path = t3.to_csv(results, args.output)
+    path = t3.to_csv(results, args.output, name="lab-results")
     print(f"Saved {len(results):,} lab results for {len(packages):,} packages to {path}")
 
 

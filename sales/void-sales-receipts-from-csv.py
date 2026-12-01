@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["t3api-utils>=2.0.1"]
+# dependencies = ["t3api-utils>=2.1.0"]
 # ///
 """Void sales receipts listed in a CSV file, unfinalizing any finalized ones first.
 
@@ -46,16 +46,16 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def read_receipts(path: Path) -> list[str]:
-    """Receipt numbers from the CSV, without leading zeros (Excel often drops them)."""
+def read_receipts(path: Path) -> list[tuple[int | None, str]]:
+    """(line, receipt number) pairs, without leading zeros (Excel often drops them)."""
     rows = t3.read_rows(path)
     if not rows or "receiptNumber" not in rows[0]:
         sys.exit(f"{path} needs a receiptNumber column.")
-    numbers = [row["receiptNumber"].strip().lstrip("0") for row in rows]
-    blank = [str(line) for line, n in enumerate(numbers, start=2) if not n]  # line 1 is the header
+    listed = [(row.line, (row["receiptNumber"] or "").strip().lstrip("0")) for row in rows]
+    blank = [str(line) for line, number in listed if not number]
     if blank:
         sys.exit(f"{path} has a blank receiptNumber on line(s) {', '.join(blank)}.")
-    return numbers
+    return listed
 
 
 def find_receipts(
@@ -80,7 +80,8 @@ def find_receipts(
 
 def main() -> None:
     args = parse_args()
-    numbers = read_receipts(args.input or t3.pick_file(title="CSV of receipt numbers"))
+    listed = read_receipts(args.input or t3.pick_file(title="CSV of receipt numbers"))
+    numbers = [number for _, number in listed]
     submit = True if args.yes else "ask"
     stamp = datetime.now().strftime("%Y-%m-%dT%H-%M-%S")
 
@@ -88,9 +89,9 @@ def main() -> None:
         license = args.license or client.license or client.pick_license()
         receipts = find_receipts(client, license, numbers)
         problems = [
-            f"line {line}: no sales receipt {n}"
-            for line, n in enumerate(numbers, start=2)  # line 1 is the header
-            if n not in receipts
+            f"line {line}: no sales receipt {number}"
+            for line, number in listed
+            if number not in receipts
         ]
         if problems:
             sys.exit("Fix these rows and run again:\n  " + "\n  ".join(problems))

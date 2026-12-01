@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["t3api-utils>=2.0.1"]
+# dependencies = ["t3api-utils>=2.1.0"]
 # ///
 """Record plant waste listed in a CSV file.
 
@@ -50,17 +50,18 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def read_waste(path: Path) -> list[dict[str, str]]:
+def read_waste(path: Path) -> list[t3.Row]:
     """Read the CSV and stop if it's missing a column."""
     rows = t3.read_rows(path)
     missing = COLUMNS - set(rows[0]) if rows else COLUMNS
     if missing:
         sys.exit(f"{path} needs column(s): {', '.join(sorted(missing))}")
-    return [{k: (v or "").strip() for k, v in row.items()} for row in rows]
+    # Strip spaces from every value, keeping each row's line number.
+    return [t3.Row({k: (v or "").strip() for k, v in row.items()}, line=row.line) for row in rows]
 
 
 def build_rows(
-    entries: list[dict[str, str]], plant_ids: dict[str, int], inputs: dict[str, Any]
+    entries: list[t3.Row], plant_ids: dict[str, int], inputs: dict[str, Any]
 ) -> list[dict[str, Any]]:
     """Turn CSV rows into request bodies. Stops on any unknown name or bad number."""
     # Metrc's names can contain HTML entities ("Made Unusable &amp; Recognizable").
@@ -72,7 +73,7 @@ def build_rows(
     }
     units = {u["abbreviation"].lower(): u["id"] for u in inputs["unitsOfWeight"]}
     rows, problems = [], []
-    for line, entry in enumerate(entries, start=2):  # line 1 is the header
+    for entry in entries:
         reason = reasons.get(entry["reason"].lower())
         try:
             weight = float(entry["wasteWeight"])
@@ -89,7 +90,7 @@ def build_rows(
             ),
         }
         if found := [message for message, failed in checks.items() if failed]:
-            problems.append(f"line {line}: {'; '.join(found)}")
+            problems.append(f"line {entry.line}: {'; '.join(found)}")
             continue
         rows.append(
             {

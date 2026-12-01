@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["t3api-utils>=2.0.1"]
+# dependencies = ["t3api-utils>=2.1.0"]
 # ///
 """List every license your login can see, and save the list to CSV.
 
@@ -17,10 +17,7 @@ Usage:
 """
 
 import argparse
-import os
 import sys
-from datetime import datetime
-from pathlib import Path
 
 import t3api_utils as t3
 
@@ -35,13 +32,6 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def output_path(output: str, name: str) -> Path:
-    """`output` itself, or `name` inside it when it's a folder."""
-    if output.endswith(("/", os.sep)) or Path(output).is_dir():
-        return Path(output) / name
-    return Path(output)
-
-
 def main() -> None:
     args = parse_args()
     with t3.connect(args.profile, sandbox=args.sandbox) as client:
@@ -52,10 +42,8 @@ def main() -> None:
     for lic in licenses:
         print(f"  {lic['licenseNumber']:<16} {lic.get('licenseName') or ''}")
 
-    # License rows have no dataModel, so name the file here rather than letting
-    # to_csv() name it after the first row's license.
-    stamp = datetime.now().strftime("%Y-%m-%dT%H-%M-%S")
-    path = t3.to_csv(licenses, output_path(args.output, f"licenses__{stamp}.csv"))
+    # License rows have no dataModel to name the file after, so name it here.
+    path = t3.to_csv(licenses, args.output, name="licenses")
     print(f"Saved to {path}")
 
 

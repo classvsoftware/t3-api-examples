@@ -84,13 +84,13 @@ Keep scripts under about 150 lines. If one grows past that, it's probably doing 
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["t3api-utils>=2.0.1"]
+# dependencies = ["t3api-utils>=2.1.0"]
 # ///
 ```
 
 - `requires-python` is always `">=3.12"`, the minimum for t3api-utils 2.
-- Set the lowest t3api-utils version that has everything the script uses, with no upper bound. Today that's `2.0.1`.
-- Add the `[tui]` extra (`"t3api-utils[tui]>=2.0.1"`) only if the script calls `t3.inspect()`.
+- Set the lowest t3api-utils version that has everything the script uses, with no upper bound. Today that's `2.1.0`.
+- Add the `[tui]` extra (`"t3api-utils[tui]>=2.1.0"`) only if the script calls `t3.inspect()`.
 - Add other packages only when the standard library and t3api-utils can't do the job, and say why in the docstring. Never use `requests` or `httpx` to call T3. The client does it with auth, retries and rate limiting already set up.
 
 ### The docstring
@@ -197,7 +197,7 @@ That's all a script needs.
 - **Find endpoint IDs** with `t3api endpoints harvest --kind collection`, or `client.spec.find("harvest")`.
 - **See which `include` values a super collection allows** with `client.spec.endpoint(ID, kind="collection").param("include").choices`.
 - **Don't loop over `client.get(..., object_id=...)`** for many objects. Use the collection with a filter, or a super collection with `include`.
-- **Leave `page_size` alone** unless you've measured a reason to change it.
+- **Leave `page_size` alone** unless you've measured a reason to change it. The exception is super collections, which take at most 50 rows per page: pass `page_size=50`.
 - **Expect empty results.** They're normal, especially in the sandbox. Print a clear message and exit successfully.
 
 ## Changing Metrc data
@@ -267,7 +267,7 @@ The rules:
 - **Leave `batch_size` at 1** unless the job is large enough that request count matters. With `batch_size=50`, a failed request marks all 50 rows with the same error.
 - **Make re-runs safe.** After a partial failure, running the script again should finish only what's left. Either skip rows that are already done, or rely on validation to reject them, and say which in the docstring.
 - **Immediate writes have no dry run.** Use `submit="ask"` with `bulk()` so a person confirms, or `t3.confirm()` before a single call.
-- **Always pass `log_to=` to `bulk()`.** The results file is the record of what changed.
+- **Always pass `log_to=` to `bulk()`.** The results file is the record of what changed. It's written even when a run stops partway, on an error or Ctrl-C, so it shows which rows went through.
 - **Exit with code 1 if any row failed or was invalid.**
 - **Never retry a write yourself.** The library already retries the cases that are safe to retry, and never repeats a write that might have reached Metrc.
 
@@ -275,7 +275,7 @@ The rules:
 
 - **Use CSV with a header row.** Read it with `t3.read_rows(path)`, which also reads TSV, JSON and JSON Lines. CSV values come back as strings, so convert them explicitly: `float(row["quantity"])`.
 - **Name columns after the API's field names when a column maps straight to one,** such as `label` or `quantity`. Otherwise, use a plain lowercase name and explain it in the docstring.
-- **Check the whole file before writing anything.** Look for missing columns, blank required values, values that don't parse, and duplicates. Report every problem with its line number (the header is line 1), then stop.
+- **Check the whole file before writing anything.** Look for missing columns, blank required values, values that don't parse, and duplicates. Report every problem with its line number, then stop. Each row from `t3.read_rows()` carries it as `row.line`, which stays right when the file has blank lines or a value that spans lines.
 - **Take the path from `--input`, or ask with `t3.pick_file()`.** The picker lists CSV and JSON files in the current folder, newest first.
 - **Ship a `.sample.csv` next to the script** with the same rows as the docstring example.
 - **Use `t3.filter_rows(rows, path, on_unmatched=...)` to match rows on other fields.** Use `"error"` in write scripts, where a typo should stop the run, and `"warn"` in exports.
@@ -284,6 +284,7 @@ The rules:
 
 - **Write to `output/` in the current folder,** unless `--output` says otherwise.
 - **For exports, pass the folder:** `t3.to_csv(rows, args.output)` with the default `"output/"`. The library names the file `<dataModel>__<license>__<YYYY-MM-DDTHH-MM-SS>.csv`, so runs never overwrite each other and files sort by time. It also creates missing folders.
+- **Pass `name=` when the rows have no `dataModel`,** such as rows you built yourself, license lists or search hits: `t3.to_csv(rows, args.output, name="lab-results")`. The license part of the name is the rows' license when they share one, `multiple` when they hold several, and left out when they have none.
 - **Name other files the same way:** `<what>__<license>__<timestamp>.<ext>`, such as `output/move-packages-results__LIC-00001__2026-11-23T14-05-09.csv`.
 - **Write CSV with `t3.to_csv()`.** It flattens nested fields into dotted columns and adds the byte-order mark Excel needs. Use `t3.to_json()` when the nesting matters.
 - **Save PDFs and images with `client.download()`,** named after what a person would search for, such as the manifest number or package label.
@@ -343,6 +344,9 @@ if __name__ == "__main__":
 
 With this block, an operator sees one clear message, including the library's hint on what to do, instead of a traceback. Real bugs, which aren't `T3Error`s, still show a full traceback.
 
+- **Two errors need a word to the operator, and their messages already give it.**
+  - `t3.UnknownLicense`: the license number isn't one the login has, usually a typo. It's raised before anything is sent.
+  - `t3.NetworkError`: a request got no response. On a write, the message says the change may have gone through, so check Metrc before running the script again.
 - **Catch specific errors only where you can do something useful.** For example, catch `t3.TagListResolveError` to print each label that didn't match, or `t3.NotFound` when looking up one object.
 - **Stop on bad input with `sys.exit("message")`,** after collecting every problem. Raise exceptions for bugs.
 - **Never catch an error and carry on silently.**
@@ -394,7 +398,7 @@ With this block, an operator sees one clear message, including the library's hin
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["t3api-utils>=2.0.1"]
+# dependencies = ["t3api-utils>=2.1.0"]
 # ///
 """Export every active package for one license to a CSV file.
 
@@ -451,7 +455,7 @@ if __name__ == "__main__":
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["t3api-utils>=2.0.1"]
+# dependencies = ["t3api-utils>=2.1.0"]
 # ///
 """Move packages to new locations, listed in a CSV file.
 
@@ -495,7 +499,7 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def read_moves(path: Path) -> list[dict[str, Any]]:
+def read_moves(path: Path) -> list[t3.Row]:
     """Read the CSV and stop if it's missing a column."""
     moves = t3.read_rows(path)
     missing = COLUMNS - set(moves[0]) if moves else COLUMNS
@@ -505,7 +509,7 @@ def read_moves(path: Path) -> list[dict[str, Any]]:
 
 
 def build_rows(
-    moves: list[dict[str, Any]],
+    moves: list[t3.Row],
     package_ids: dict[str, int],
     location_ids: dict[str, int],
 ) -> list[dict[str, Any]]:
@@ -513,7 +517,7 @@ def build_rows(
     today = date.today().isoformat()
     rows: list[dict[str, Any]] = []
     problems: list[str] = []
-    for line, move in enumerate(moves, start=2):  # line 1 is the header
+    for move in moves:
         label, location = move["label"].strip(), move["location"].strip()
         missing = []
         if label not in package_ids:
@@ -521,7 +525,7 @@ def build_rows(
         if location not in location_ids:
             missing.append(f"no location named {location!r}")
         if missing:
-            problems.append(f"line {line}: {'; '.join(missing)}")
+            problems.append(f"line {move.line}: {'; '.join(missing)}")
             continue
         rows.append(
             {"id": package_ids[label], "locationId": location_ids[location], "actualDate": today}
