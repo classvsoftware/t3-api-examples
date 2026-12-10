@@ -63,7 +63,7 @@ def main() -> None:
     with t3.connect(args.profile, sandbox=args.sandbox) as client:
         license = args.license or client.license or client.pick_license()
 
-        # Routes with no dry run (tag lists, uploads, ...) are refused here: there's nothing
+        # Routes with no dry run (Smart Lists, uploads, ...) are refused here: there's nothing
         # to validate first. kind="metrc_write" raises SpecError for them.
         route = client.spec.endpoint(args.endpoint, kind="metrc_write")
         shape = "a list" if route.body_is_array else "one object"

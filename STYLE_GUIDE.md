@@ -89,7 +89,7 @@ Keep scripts under about 150 lines. If one grows past that, it's probably doing 
 ```
 
 - `requires-python` is always `">=3.12"`, the minimum for t3api-utils 2.
-- Set the lowest t3api-utils version that has everything the script uses, with no upper bound. Today that's `2.1.0`.
+- Set the lowest t3api-utils version that has everything the script uses, with no upper bound. Today that's `2.1.0`, or `2.3.0` for a script that uses Smart Lists (`client.smart_lists`, `t3.SmartListResolveError`).
 - Add the `[tui]` extra (`"t3api-utils[tui]>=2.1.0"`) only if the script calls `t3.inspect()`.
 - Add other packages only when the standard library and t3api-utils can't do the job, and say why in the docstring. Never use `requests` or `httpx` to call T3. The client does it with auth, retries and rate limiting already set up.
 
@@ -183,7 +183,7 @@ That's all a script needs.
 | A collection too large for memory | `client.iter_rows(...)`, writing each row as it arrives | Memory use stays flat |
 | A spreadsheet for a person | `client.report("ACTIVE_PACKAGES_REPORT", licenses=[license], to=path)` | The server builds the file. Limits are 50,000 rows, 5,000 for super reports |
 | A spreadsheet that refreshes itself | `client.report_url(...)` | The URL contains your secret key, so treat it like a password |
-| Specific packages or plants from a list of labels | `client.tag_lists.from_csv(...).resolve()` | Exact matching on the server, all or nothing |
+| Specific packages or plants from a list of labels | `client.smart_lists.from_csv(...).resolve()` | Exact matching on the server, all or nothing |
 | Rows that match a local CSV on any column | `t3.filter_rows(rows, path)` | Local, any field, dotted paths allowed |
 | One object by ID | `client.get("METRC_ACTIVE_ITEMS", object_id=item_id, license=license)` | |
 | A PDF or image | `client.download("/v2/transfers/manifest", to, license=..., params=...)` | Streams to disk. A failed download leaves no partial file |
@@ -207,7 +207,7 @@ The spec puts every write route into one of two kinds:
 | Kind | Examples | Without `submit=True` | With `submit=True` |
 |---|---|---|---|
 | Metrc write | Adjust, move or finish packages; create items; void sales | **Dry run.** T3 checks the request's format and nothing reaches Metrc | Sent to Metrc |
-| Immediate write | Tag lists, label layouts, saved reports, item photos, secret keys | Takes effect at once | Rejected: there's no dry run |
+| Immediate write | Smart Lists, label layouts, saved reports, item photos, secret keys | Takes effect at once | Rejected: there's no dry run |
 
 **A dry run checks the request's format, not your data.** It catches missing fields, wrong types and a malformed body. It doesn't check that the package, location or item you named exists, or that Metrc will accept the change. That makes two things the script's job:
 
@@ -347,7 +347,7 @@ With this block, an operator sees one clear message, including the library's hin
 - **Two errors need a word to the operator, and their messages already give it.**
   - `t3.UnknownLicense`: the license number isn't one the login has, usually a typo. It's raised before anything is sent.
   - `t3.NetworkError`: a request got no response. On a write, the message says the change may have gone through, so check Metrc before running the script again.
-- **Catch specific errors only where you can do something useful.** For example, catch `t3.TagListResolveError` to print each label that didn't match, or `t3.NotFound` when looking up one object.
+- **Catch specific errors only where you can do something useful.** For example, catch `t3.SmartListResolveError` to print each label that didn't match, or `t3.NotFound` when looking up one object.
 - **Stop on bad input with `sys.exit("message")`,** after collecting every problem. Raise exceptions for bugs.
 - **Never catch an error and carry on silently.**
 - **Debug with `T3_LOG_HTTP=1 uv run script.py`.** It logs every request and response, with secrets masked.

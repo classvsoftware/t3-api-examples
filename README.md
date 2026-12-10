@@ -79,7 +79,7 @@ Run every write script in the sandbox before you use it on a real license.
 | [`basics/search.py`](basics/search.py) | Search packages, plants, transfers, items and more for a label, name or number | — |
 | [`basics/check-permissions.py`](basics/check-permissions.py) | List what your Metrc login may do on a license, page by page | — |
 | [`basics/match-rows-from-csv.py`](basics/match-rows-from-csv.py) | Keep only the rows that match a CSV file | — |
-| [`basics/tag-lists.py`](basics/tag-lists.py) | Turn a column of tag labels into full package records with a T3 tag list | T3 |
+| [`basics/smart-lists.py`](basics/smart-lists.py) | Turn a column of tag labels into full package records with a T3 Smart List | T3 |
 | [`basics/run-a-report.py`](basics/run-a-report.py) | Download a server-built XLSX or CSV report for one or more licenses | — |
 
 **Writing data, errors and automation**

@@ -7,7 +7,7 @@
 
 Read-only: nothing is sent to Metrc.
 
-t3.filter_rows() matches locally, on any columns, so it works where a tag list
+t3.filter_rows() matches locally, on any columns, so it works where a Smart List
 can't: several columns at once, or fields the server doesn't match on. Each CSV
 column must be a field of the collection's rows. Dotted names such as
 item.name reach nested fields. A row matches when every column's value is

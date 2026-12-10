@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["t3api-utils>=2.1.0"]
+# dependencies = ["t3api-utils>=2.3.0"]
 # ///
-"""Turn a column of tag labels into full package records with a T3 tag list.
+"""Turn a column of tag labels into full package records with a T3 Smart List.
 
-Read-only for Metrc: nothing is sent to Metrc. It does create a tag list in
+Read-only for Metrc: nothing is sent to Metrc. It does create a Smart List in
 your T3 account, after asking, unless you pass --list-id to use an existing one.
 
-A tag list is a list of handles (usually Metrc tag labels) kept on the T3
+A Smart List is a list of handles (usually Metrc tag labels) kept on the T3
 server. Resolving it returns the objects the handles stand for, matched
 exactly on the server: by label for packages, plants and tags, by name for
 items and strains. Resolving is all or nothing: if any label matches no
@@ -20,9 +20,9 @@ Input CSV, one label per row:
     1A4FF0300000029000000123
 
 Usage:
-    uv run basics/tag-lists.py
-    uv run basics/tag-lists.py --input labels.csv --license LIC-00001 --name "Vault count" --yes
-    uv run basics/tag-lists.py --list-id 3f2c... --license LIC-00001
+    uv run basics/smart-lists.py
+    uv run basics/smart-lists.py --input labels.csv --license LIC-00001 --name "Vault count" --yes
+    uv run basics/smart-lists.py --list-id 3f2c... --license LIC-00001
 """
 
 import argparse
@@ -41,8 +41,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--sandbox", action="store_true", default=None, help="use the sandbox")
     parser.add_argument("-i", "--input", type=Path, help="CSV of labels (asks if left out)")
     parser.add_argument("-c", "--column", default="label", help="column holding the labels")
-    parser.add_argument("-n", "--name", help="name for the new tag list (default: the file name)")
-    parser.add_argument("--list-id", help="resolve this existing tag list instead of creating one")
+    parser.add_argument("-n", "--name", help="name for the new Smart List (default: the file name)")
+    parser.add_argument("--list-id", help="resolve this Smart List instead of creating one")
     parser.add_argument(
         "-e", "--endpoint", default="METRC_ACTIVE_PACKAGES", help="collection to resolve against"
     )
@@ -65,24 +65,24 @@ def main() -> None:
         license = args.license or client.license or client.pick_license()
 
         if args.list_id:
-            tag_list = client.tag_lists.get(args.list_id)
+            smart_list = client.smart_lists.get(args.list_id)
         else:
             path = args.input or t3.pick_file(title="CSV of labels")
             name = args.name or path.stem
             count = count_labels(path, args.column)
-            # Creating a tag list takes effect at once in T3: there's no dry run, so ask first.
-            question = f"Create a tag list {name!r} with {count:,} label(s) for {license}?"
+            # Creating a Smart List takes effect at once in T3: there's no dry run, so ask first.
+            question = f"Create a Smart List {name!r} with {count:,} label(s) for {license}?"
             if not (args.yes or t3.confirm(question)):
                 print("Nothing created.")
                 return
-            tag_list = client.tag_lists.from_csv(
+            smart_list = client.smart_lists.from_csv(
                 path, args.column, name=name, license=license, endpoint=args.endpoint
             )
-            print(f"Created tag list {tag_list.name!r} ({tag_list.id}).")
+            print(f"Created Smart List {smart_list.name!r} ({smart_list.id}).")
 
         try:
-            rows = tag_list.resolve(args.endpoint)
-        except t3.TagListResolveError as exc:
+            rows = smart_list.resolve(args.endpoint)
+        except t3.SmartListResolveError as exc:
             print("These labels didn't resolve, so nothing was returned:")
             for problem in exc.errors:
                 print(
@@ -91,7 +91,7 @@ def main() -> None:
             sys.exit(1)
 
     if not rows:
-        print("The tag list is empty.")
+        print("The Smart List is empty.")
         return
     print(f"Resolved {len(rows):,} record(s). Saved to {t3.to_csv(rows, args.output)}")
 
